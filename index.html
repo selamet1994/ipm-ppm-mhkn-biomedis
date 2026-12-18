@@ -819,7 +819,6 @@ footer .footbrand b{font-size:15px}
 <div class="hpills"><span id="hpillCount">656 unit · 122 jenis</span><span>28 ruangan</span><span>Target mutu 90%</span><button type="button" onclick="openScan()">Scan QR + foto bukti</button><button type="button" onclick="go('cetak')">Cetak hasil A4</button><button type="button" onclick="go('qrlabel')">Cetak stiker QR</button><button type="button" onclick="go('tambah')">＋ Tambah Alat</button><button type="button" onclick="go('inventaris')">Lapor Kerusakan · EM dinamis</button><button type="button" onclick="go('kpi')">KPI Keandalan</button></div>
 </div>
 </header>
-<div class="warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2.5 20h19z"/><path d="M12 9.5V14M12 17.2v.3"/></svg><div id="syncWarn"></div></div>
 <div id="syncbar" aria-label="Status sinkronisasi dan pengguna"></div>
 <div id="authOverlay" hidden role="dialog" aria-modal="true" aria-label="Login"></div>
 <nav id="tabs"></nav>
@@ -5980,8 +5979,6 @@ function syRenderBar(){
     + '<button class="chip" onclick="syLogout()">Keluar</button>'
     + (SY.status==='offline' && SY.token ? '<div class="syoff">Server database tidak terjangkau — data terakhir ditampilkan, semua menu tetap bisa dipakai, perubahan masuk antrean dan terkirim otomatis saat online.</div>' : '')
     + (u && u.role==='viewer' ? '<div class="syoff">Mode lihat saja: Anda bisa membuka semua data, tetapi perubahan tidak tersinkron ke database bersama.</div>' : '');
-  const warn = document.getElementById('syncWarn');
-  if(warn) warn.innerHTML = '<b>Database terpusat (Google Drive/Sheets MHKN):</b> realisasi, formulir PPM, foto bukti, temuan, laporan kerusakan (EM dinamis), dan perubahan unit tersimpan di database bersama dan <b>tersinkron antar perangkat</b> setelah login. Isian saat offline masuk antrean di perangkat ini dan terkirim saat online. Checklist PPM bersifat panduan generik — tidak menggantikan manual pabrikan, SPO MHKN, dan kalibrasi/uji resmi; perlu pengesahan tim Biomedis sebelum dipakai resmi.';
 }
 // ---------- login / logout / ganti password ----------
 function syOverlay(html){ const o=document.getElementById('authOverlay');
