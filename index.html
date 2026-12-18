@@ -806,6 +806,76 @@ footer .footbrand b{font-size:15px}
 }
 @media print{.doc-kop .kopbrand img,.help-kop img{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 </style>
+
+<style id="auditCetakStyles">
+/* ===== Audit tampilan & cetak 18 Des 2026: anti-terpotong (layout saja) ===== */
+.grid>*,.qgrid>*,.print-doctypes>*,.print-filters>*{min-width:0}
+.item{flex-wrap:wrap}
+.grow{min-width:0}
+.item .chip,.item .badge{flex:none}
+.tblhint{margin:2px 0 8px;font-size:12.5px}
+.tblscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#0f766e transparent}
+.tblscroll::-webkit-scrollbar{height:10px}
+.tblscroll::-webkit-scrollbar-thumb{background:#0f766e;border-radius:99px}
+.tblscroll::-webkit-scrollbar-track{background:rgba(15,118,110,.12);border-radius:99px}
+.tblscroll table{min-width:760px}
+.tblscroll table.tbl-evaluasi{min-width:820px}
+.tblscroll table.tbl-jadwalem{min-width:1280px}
+.tblscroll table.tbl-logbook{min-width:1180px}
+.tblscroll table.tbl-skor{min-width:1440px}
+.tblscroll table.tbl-downtime{min-width:1320px}
+.tblscroll table.tbl-import{min-width:980px}
+.tblscroll th,.tblscroll td{padding:9px 8px;overflow-wrap:break-word}
+.tblscroll td .muted{overflow-wrap:anywhere}
+.tblscroll th:first-child,.tblscroll td:first-child{position:sticky;left:0;background:var(--card);z-index:2;box-shadow:2px 0 0 var(--line);width:240px;max-width:240px}
+.tbl-skor td:nth-child(3),.tbl-skor td:nth-child(4),.tbl-skor td:nth-child(5),.tbl-skor td:nth-child(6),.tbl-skor td:nth-child(7),.tbl-skor td:nth-child(9),.tbl-skor td:nth-child(10),.tbl-skor td:nth-child(11),.tbl-skor td:nth-child(13){white-space:nowrap}
+.tbl-downtime td:nth-child(4),.tbl-downtime td:nth-child(5),.tbl-downtime td:nth-child(6),.tbl-downtime td:nth-child(7),.tbl-downtime td:nth-child(8),.tbl-downtime td:nth-child(9),.tbl-downtime td:nth-child(10),.tbl-downtime td:nth-child(11),.tbl-downtime td:nth-child(12){white-space:nowrap}
+@media(max-width:760px){.tblscroll th:first-child,.tblscroll td:first-child{width:168px;max-width:168px}}
+.tblscroll thead th:first-child{z-index:3;background:var(--theadbg)}
+/* Pratinjau A4 di HP: lembar digeser, bukan disempitkan sampai kata pecah */
+.sheetwrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+@media(max-width:760px){
+ .a4sheet{min-width:700px}
+ .doc table{font-size:8.7pt}
+ .mbox{max-width:94vw}
+ .mbox.wide{max-width:min(680px,94vw)}
+}
+.mbox.wide{max-width:min(680px,94vw)}
+.mbox table{min-width:520px}
+.mbox .tblscroll{margin:8px 0}
+/* Dokumen cetak: kata tidak pecah per huruf; serial panjang boleh patah */
+.doc th,.doc td{overflow-wrap:break-word;word-break:normal}
+.doc td b{overflow-wrap:break-word}
+.doc td .small,.doc .identity div{overflow-wrap:anywhere}
+.doc.landscape{page:hasil-land}
+@page hasil-land{size:A4 landscape;margin:12mm 10mm 14mm;
+ @top-left{content:"Mayapada Hospital Kuningan — FMS/Biomedis";font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#555}
+ @top-right{content:"IPM & PPM Alat Kesehatan";font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#555}
+ @bottom-left{content:"Dokumen hasil dari database bersama IPM/PPM MHKN — tersinkron antar teknisi";font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#555}
+ @bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#555}
+}
+@media print{
+ .sheetwrap{overflow:visible}
+ .a4sheet{min-width:0;width:auto}
+ .doc.landscape table{font-size:8.5pt}
+ #printArea table{width:100%}
+ #printArea thead{display:table-header-group}
+ #printArea tr{break-inside:avoid}
+ #printArea h2{break-after:avoid}
+ .plabel .lh{white-space:normal;overflow:visible;text-overflow:clip}
+ .plabel .lroom,.plabel .lem{display:block;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+ .labelgrid.sedang .plabel .lfoot{white-space:normal;overflow:visible;text-overflow:clip}
+ .plabel{padding:.8mm 1mm;gap:1.4mm}
+ .plabel .qr{width:21mm;height:21mm}
+ .plabel .ltext{font-size:6pt;line-height:1.15}
+ .plabel .lh{font-size:4.5pt}
+ .plabel .lnama{font-size:7pt;line-height:1.12}
+ .plabel .lserial{font-size:6.2pt}
+ .labelgrid.sedang .plabel .ltext{font-size:8.5pt;line-height:1.25}
+ .labelgrid.sedang .plabel .lnama{font-size:10.5pt}
+ .labelgrid.sedang .plabel .qr{width:32mm;height:32mm}
+}
+</style>
 </head>
 <body>
 <header>
@@ -2285,7 +2355,7 @@ function evaluasi(){
  +'<span class="muted">Indikator mutu alat EM ≥ 15, target <b>90%</b>. Alat patuh bila semua jadwalnya s.d. bulan evaluasi selesai.</span>'
  +'<button class="primary" onclick="openPrintAnnual(V.evalYear)">Cetak rekap tahunan</button></div>'
  +'<div class="grid" style="margin-top:13px">'+card('Kepatuhan IPM alat EM ≥ 15',mi)+card('Kepatuhan kalibrasi alat EM ≥ 15',mk)+'</div>'
- +'<div class="sec">Pencapaian per bulan — alat EM ≥ 15 saja</div><p class="muted">Tabel ini hanya menghitung kegiatan alat EM ≥ 15 (subset indikator mutu), bukan seluruh rencana.</p><div class="tblwrap"><table><tr><th>Bulan</th><th>Rencana IPM</th><th>Realisasi</th><th>% IPM</th><th>Rencana K</th><th>Realisasi</th><th>% K</th></tr>'+rows+'</table></div>';
+ +'<div class="sec">Pencapaian per bulan — alat EM ≥ 15 saja</div><p class="muted">Tabel ini hanya menghitung kegiatan alat EM ≥ 15 (subset indikator mutu), bukan seluruh rencana.</p><div class="tblwrap tblscroll"><table class="tbl tbl-evaluasi"><tr><th>Bulan</th><th>Rencana IPM</th><th>Realisasi</th><th>% IPM</th><th>Rencana K</th><th>Realisasi</th><th>% K</th></tr>'+rows+'</table></div>';
 }
 
 function ppmTasks(){
@@ -2905,7 +2975,7 @@ function impPreviewHtml(){
  h+='<div class="row"><label><input type="radio" name="impmode" '+(IMP.mode==='new'?'checked':'')+' onchange="impSetMode(\'new\')"> Tambah baru saja (yang sudah ada dilewati)</label>'
    +'<label><input type="radio" name="impmode" '+(IMP.mode==='update'?'checked':'')+' onchange="impSetMode(\'update\')"> Tambah baru + update yang sama</label></div>';
  h+='<p class="muted">Import tidak menghapus alat lama yang tidak ada di file. Saat tombol simpan ditekan, backup JSON otomatis diunduh lebih dulu.</p>';
- h+='<div style="overflow:auto;max-height:460px"><table class="tbl"><thead><tr><th>Baris</th><th>Status</th><th>Serial</th><th>Nama Alat</th><th>Ruangan</th><th>EM</th><th>IPM/Kal</th><th>Catatan validasi</th></tr></thead><tbody>';
+ h+='<div class="tblwrap tblscroll" style="max-height:460px;overflow-y:auto"><table class="tbl tbl-import"><thead><tr><th>Baris</th><th>Status</th><th>Serial</th><th>Nama Alat</th><th>Ruangan</th><th>EM</th><th>IPM/Kal</th><th>Catatan validasi</th></tr></thead><tbody>';
  IMP.rows.slice(0,100).forEach(r=>{const notes=r.errors.concat(r.warnings).join('; ')||(r.match?'Cocok via '+r.matchBy:'Siap ditambah');
   h+='<tr><td>'+r.line+'</td><td>'+impEsc(r.status)+'</td><td>'+impEsc(r.unit.serial)+'</td><td>'+impEsc(r.unit.nama)+'</td><td>'+impEsc(r.unit.ruangan)+'</td><td>'+impEsc(r.unit.em)+'</td><td>'+impEsc(r.unit.start)+' / '+impEsc(r.unit.kal||'-')+'</td><td>'+impEsc(notes)+'</td></tr>'});
  h+='</tbody></table></div>';
@@ -2952,7 +3022,7 @@ function impApply(){
 function impReportHtml(){
  const r=IMP.report;if(!r)return'';
  let h='<div class="alert green"><b>Import selesai</b> — '+impEsc(r.fileName)+': '+r.added+' ditambah, '+r.updated+' diupdate, '+r.skipped+' dilewati, '+r.failed+' gagal. Backup sebelum import sudah diunduh.</div>';
- h+='<div style="overflow:auto;max-height:420px"><table class="tbl"><thead><tr><th>Baris</th><th>Serial</th><th>Nama Alat</th><th>Hasil</th><th>Keterangan</th></tr></thead><tbody>';
+ h+='<div class="tblwrap tblscroll" style="max-height:420px;overflow-y:auto"><table class="tbl tbl-import"><thead><tr><th>Baris</th><th>Serial</th><th>Nama Alat</th><th>Hasil</th><th>Keterangan</th></tr></thead><tbody>';
  r.rows.slice(0,100).forEach(x=>{h+='<tr><td>'+x.line+'</td><td>'+impEsc(x.serial)+'</td><td>'+impEsc(x.nama)+'</td><td>'+impEsc(x.result)+'</td><td>'+impEsc(x.note)+'</td></tr>'});
  h+='</tbody></table></div><div class="row"><button class="ghost" onclick="impDownloadReport()">Unduh laporan import CSV</button>'
    +'<button class="ghost" onclick="IMP.report=null;render()">Tutup laporan</button></div>';
@@ -4672,9 +4742,15 @@ function techReportDocHtml(){
 }
 // ---------- Unduhan Excel (.xls berheader) ----------
 function excelTable(title,headers,rows){
- return '<h2>'+esc(title)+'</h2><table border="1" cellspacing="0" cellpadding="4">'
-  +'<thead><tr>'+headers.map(x=>'<th style="background:#e7f1eb">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'
-  +rows.map(r=>'<tr>'+r.map(c=>'<td>'+esc(c==null||c===''?' - ':c)+'</td>').join('')+'</tr>').join('')
+ const widths=headers.map((h,i)=>{
+  let mx=String(h).length;
+  rows.slice(0,300).forEach(r=>{const v=String(r[i]==null?'':r[i]);if(v.length>mx)mx=v.length;});
+  return Math.max(9,Math.min(42,mx+2));
+ });
+ return '<h2>'+esc(title)+'</h2><table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse">'
+  +'<colgroup>'+widths.map(w=>'<col style="width:'+Math.round(w*7.2)+'px">').join('')+'</colgroup>'
+  +'<thead><tr>'+headers.map(x=>'<th style="background:#e7f1eb;vertical-align:top;text-align:left">'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'
+  +rows.map(r=>'<tr>'+r.map(c=>'<td style="vertical-align:top">'+esc(c==null||c===''?' - ':c)+'</td>').join('')+'</tr>').join('')
   +'</tbody></table><br>';
 }
 function damageExcelTable(room){
@@ -5109,8 +5185,9 @@ function kpiView(){
     +'<button class="ghost" onclick="kpiDownloadExcel()">Unduh Excel (.xls)</button>'
     +'<button class="ghost" onclick="kpiDownloadCsv()">Unduh CSV Log</button></div>';
   if(!canWrite) h+='<div class="alert">Mode lihat saja: Anda bisa membaca rekap dan log, tetapi tidak bisa menambah/mengubah catatan.</div>';
-  h+='<div class="sec" style="margin-top:0">Rekap keandalan '+MN[m-1]+' '+y+'</div>'
-    +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>No</th><th>Nama Alat</th><th>Merk / Tipe &amp; No. Seri</th>'
+h+='<div class="sec" style="margin-top:0">Rekap keandalan '+MN[m-1]+' '+y+'</div>'
+    +'<p class="muted tblhint">Tabel lebar — geser ke kanan untuk melihat semua kolom. Kolom nama alat tetap terlihat.</p>'
+    +'<div class="tblwrap tblscroll"><table class="tbl tbl-downtime"><thead><tr><th>No</th><th>Nama Alat</th><th>Merk / Tipe &amp; No. Seri</th>'
     +'<th>Hari Kerja / Bulan</th><th>Jam Operasional / Hari</th><th>Total Jam Terjadwal</th>'
     +'<th>Unplanned Downtime (Jam)</th><th>Planned Maintenance (Jam)</th><th>Jumlah Kejadian</th>'
     +'<th>Total Jam Siap Pakai / Uptime</th><th>Persentase Keandalan</th><th>Target KPI</th><th>Status KPI</th></tr></thead><tbody>'
@@ -5141,7 +5218,7 @@ function kpiView(){
   h+='<div class="sec">Tren keandalan 12 bulan '+y+' (rata-rata unit RS)</div>'
     +'<div style="display:flex;gap:6px;align-items:flex-end;height:142px;padding:22px 2px 0">'
     +trend.map((t,i)=>{ const hh=Math.max(3,Math.min(100,t.pct));
-      return '<div style="flex:1;text-align:center"><div class="muted" style="font-size:10.5px">'+kpiFmt(t.pct,1)+'%</div>'
+      return '<div style="flex:1 1 0;min-width:0;text-align:center"><div class="muted" style="font-size:9.5px;white-space:nowrap">'+kpiFmt(t.pct,1)+'%</div>'
         +'<div title="'+MN[i]+' '+y+': '+kpiPct(t.pct)+'" style="height:'+hh+'px;border-radius:6px 6px 0 0;background:'
         +(t.pct>=tot.target?'var(--teal,#0f766e)':'#dc2626')+';opacity:'+(i+1===m?'1':'.55')+'"></div>'
         +'<div class="muted" style="font-size:11px;margin-top:3px">'+t.n+'</div></div>'; }).join('')
@@ -5449,7 +5526,7 @@ function kpiRemoveDevice(unitId){
 function kpiDocHtml(y,m){
   y=y||V.kpiYear||new Date().getFullYear(); m=m||V.kpiMonth||(new Date().getMonth()+1);
   const rec=kpiRecap(y,m), tot=rec.total;
-  let h='<article class="doc">'
+  let h='<article class="doc landscape">'
     +docHead('Rekapitulasi Persentase Keandalan Alat Kesehatan High-End (KPI '+y+')',
       'Mayapada Hospital Kuningan · Periode '+MN[m-1]+' '+y+' · Target minimal keandalan (uptime) '+kpiFmt(tot.target,1)+'%',
       'KPI-KEANDALAN-'+String(m).padStart(2,'0')+'-'+y,MN[m-1]+' '+y)
@@ -5466,9 +5543,12 @@ function kpiDocHtml(y,m){
       [tot.kejadian,'Jumlah kejadian selesai','log final bulan ini'
         +(tot.berlangsung?' · '+tot.berlangsung+' BERLANGSUNG (estimasi)':'')]])
     +'<h2>1. Rekap keandalan per alat</h2>'
-    +'<table><thead><tr><th>No</th><th>Nama Alat</th><th>Merk / Tipe &amp; No. Seri</th><th>Hari Kerja / Bulan</th>'
-    +'<th>Jam Operasional / Hari</th><th>Total Jam Terjadwal</th><th>Unplanned (Jam)</th><th>Planned (Jam)</th>'
-    +'<th>Kejadian</th><th>Uptime (Jam)</th><th>Keandalan</th><th>Target</th><th>Status KPI</th></tr></thead><tbody>'
+    +'<table><colgroup><col style="width:3%"><col style="width:13%"><col style="width:15%"><col style="width:6%">'
+    +'<col style="width:6%"><col style="width:8%"><col style="width:7%"><col style="width:7%">'
+    +'<col style="width:6%"><col style="width:7%"><col style="width:8%"><col style="width:6%"><col style="width:8%"></colgroup>'
+    +'<thead><tr><th>No</th><th>Nama Alat</th><th>Merk / Tipe &amp; No. Seri</th><th>Hari / Bulan</th>'
+    +'<th>Jam / Hari</th><th>Jam Terjadwal</th><th>Unplanned (Jam)</th><th>Planned (Jam)</th>'
+    +'<th>Kejadian</th><th>Uptime (Jam)</th><th>Keandalan</th><th>Target</th><th>Status</th></tr></thead><tbody>'
     +rec.rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td><b>'+esc(r.nama)+'</b><br><span class="small">'+esc(r.ruangan)+'</span></td>'
       +'<td>'+esc(r.merk)+'<br><span class="small">'+esc(r.serial)+'</span></td><td>'+kpiFmt(r.hariKerja)+'</td>'
       +'<td>'+kpiFmt(r.jamPerHari)+'</td><td>'+kpiFmt(r.terjadwal,2)+'</td><td>'+kpiFmt(r.unplanned,2)+'</td>'
@@ -5480,7 +5560,10 @@ function kpiDocHtml(y,m){
     +'<td><b>'+tot.status+'</b></td></tr></tbody></table>'
     +'<h2>2. Log downtime harian '+MN[m-1]+' '+y+'</h2>';
   if(rec.logs.length){
-    h+='<table><thead><tr><th>No</th><th>Tanggal</th><th>Nama Alat</th><th>Kategori</th><th>Gejala / Kode Error</th>'
+    h+='<table><colgroup><col style="width:3%"><col style="width:8%"><col style="width:12%"><col style="width:10%">'
+      +'<col style="width:16%"><col style="width:16%"><col style="width:6%"><col style="width:7%">'
+      +'<col style="width:7%"><col style="width:8%"><col style="width:7%"></colgroup>'
+      +'<thead><tr><th>No</th><th>Tanggal</th><th>Nama Alat</th><th>Kategori</th><th>Gejala / Kode Error</th>'
       +'<th>Tindakan Awal</th><th>Mulai</th><th>Normal</th><th>Durasi (Jam)</th><th>Penanganan Akhir</th><th>Teknisi / Vendor</th></tr></thead><tbody>'
       +rec.logs.map((l,i)=>{ const on=kpiIsOngoing(l);
         return '<tr><td>'+(i+1)+'</td><td>'+esc(fmtDateId(l.tanggal))+'</td>'
@@ -5832,7 +5915,7 @@ function uniJadwalHtml(rows){
  const list=rows.slice(0,V.uniLimit);
  let h='<div class="sec" style="margin-top:0">Jadwal IPM metode EM & kalibrasi '+V.uniYear+'</div>'
  +'<p class="muted">EM ≥20 tiap 4 bulan (T), EM 15–19 tiap 6 bulan (S), EM 12–14 1×/tahun (A), EM &lt;12 sesuai keperluan. ✓ = realisasi tercatat. Menampilkan '+list.length+' dari '+rows.length+' unit sesuai filter.</p>'
- +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Alat / SN</th><th>Ruangan</th><th>EM</th><th>Freq</th>'
+ +'<div class="tblwrap tblscroll"><table class="tbl tbl-jadwalem"><thead><tr><th>Alat / SN</th><th>Ruangan</th><th>EM</th><th>Freq</th>'
  +MS.map(m=>'<th>'+m+'</th>').join('')+'<th>IPM</th><th>K</th></tr></thead><tbody>';
  h+=list.map(r=>{
   const u=r.u,ipm=ipmMonths(u,V.uniYear);
@@ -5855,7 +5938,7 @@ function uniLogbookHtml(rows){
  let h='<div class="row" style="align-items:center"><div class="sec" style="margin:0;flex:1">Logbook harian PM & CM — '+uniPeriodLabel()+'</div>'
  +(kpiCanWrite()?'<button class="primary" onclick="uniOpenLogForm()">＋ Catat PM / CM</button>':'')+'</div>'
  +'<p class="muted">CM dari log downtime dan Lapor Kerusakan digabung tanpa dobel. Rusak berulang dihitung otomatis bila CM unit sama terjadi lagi ≤7 hari.</p>'
- +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Alat / Ruangan</th><th>Aktivitas</th><th>Keluhan / Item PM</th><th>Tindakan</th><th>Jam</th><th>Durasi</th><th>Pelaksana</th><th>Berulang</th><th>Teknisi/Vendor</th><th></th></tr></thead><tbody>';
+ +'<div class="tblwrap tblscroll"><table class="tbl tbl-logbook"><thead><tr><th>Tanggal</th><th>Alat / Ruangan</th><th>Aktivitas</th><th>Keluhan / Item PM</th><th>Tindakan</th><th>Jam</th><th>Durasi</th><th>Pelaksana</th><th>Berulang</th><th>Teknisi/Vendor</th><th></th></tr></thead><tbody>';
  h+=logs.length?logs.slice(0,V.uniLimit).map(l=>{
   const u=unit(l.unitId);
   return '<tr><td>'+esc(fmtDateId(l.tanggal))+'</td><td><b>'+esc(l.unitNama||(u?u.nama:l.unitId))+'</b><br><span class="muted">'+esc(u?u.ruangan:'')+' · '+esc(u?u.serial:'')+'</span></td>'
@@ -5871,7 +5954,8 @@ function uniLogbookHtml(rows){
 }
 function uniSkorTableHtml(rows,title){
  let h='<div class="sec">'+esc(title||('Skor keberhasilan PM/CM — '+uniPeriodLabel()))+'</div>'
- +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Alat / SN</th><th>Ruangan</th><th>EM</th><th>Target PM</th><th>Realisasi PM</th><th>Capaian PM</th><th>CM</th><th>Rasio PM vs CM</th><th>Downtime</th><th>MTTR</th><th>Berulang</th><th>Skor</th><th>Target Minimal</th><th>Capaian Target</th><th>Status</th><th></th></tr></thead><tbody>';
+ +'<p class="muted tblhint">Tabel lebar — geser ke kanan untuk melihat semua kolom. Kolom alat tetap terlihat.</p>'
+ +'<div class="tblwrap tblscroll"><table class="tbl tbl-skor"><thead><tr><th>Alat / SN</th><th>Ruangan</th><th>EM</th><th>Target PM</th><th>Realisasi PM</th><th>Capaian PM</th><th>CM</th><th>Rasio PM vs CM</th><th>Downtime</th><th>MTTR</th><th>Berulang</th><th>Skor</th><th>Target Minimal</th><th>Capaian Target</th><th>Status</th><th></th></tr></thead><tbody>';
  h+=rows.map(r=>'<tr><td><b>'+esc(r.u.nama)+'</b><br><span class="muted">'+esc(r.u.merk)+' · '+esc(r.u.serial)+'</span></td><td>'+esc(r.u.ruangan)+'</td><td>'+r.u.em+' '+esc(r.u.freq)+'</td>'
  +'<td>'+r.targetPm+'</td><td>'+r.realPm+'</td><td>'+kpiFmt(r.capaianPm,1)+'%</td><td>'+r.cm+'</td><td>'+uniPctDash(r.rasio,1)+'</td>'
  +'<td>'+kpiFmt(r.downtime,2)+' jam</td><td>'+kpiFmt(r.mttr,2)+' jam</td><td>'+r.repeat+'</td>'
@@ -6039,9 +6123,21 @@ function uniPrint(){
  if(!w){toast('Popup cetak diblokir browser. Izinkan popup atau unduh Excel.',7000);return}
  const title='Modul Terpadu Jadwal EM, Logbook PM/CM & Skor KPI — '+uniPeriodLabel();
  w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>'+esc(title)+'</title>'
- +'<style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;color:#111}h1{font-size:18px}h2{font-size:14px;margin-top:18px}table{border-collapse:collapse;width:100%;font-size:9px}th,td{border:1px solid #999;padding:3px 4px;vertical-align:top}th{background:#e7f1eb}</style></head><body>'
- +'<img src="'+LOGO_URI+'" width="96" alt="Logo Mayapada"><h1>'+esc(title)+'</h1><p><b>Mayapada Hospital Kuningan</b> — FMS/Biomedis · Dicetak '+esc(stampId())+'</p>'
+ +'<style>@page{size:A4 landscape;margin:12mm 10mm 14mm;@top-left{content:"Mayapada Hospital Kuningan — FMS/Biomedis";font-family:Arial,sans-serif;font-size:8pt;color:#555}@top-right{content:"Modul Terpadu EM · PM/CM · KPI";font-family:Arial,sans-serif;font-size:8pt;color:#555}@bottom-left{content:"Dokumen dari database bersama IPM/PPM MHKN — tersinkron antar teknisi";font-family:Arial,sans-serif;font-size:8pt;color:#555}@bottom-right{content:"Halaman " counter(page) " dari " counter(pages);font-family:Arial,sans-serif;font-size:8pt;color:#555}}'
+ +'body{font-family:Arial,sans-serif;color:#111;font-size:10pt}h1{font-size:16pt;margin:4px 0}h2{font-size:12pt;margin:16px 0 6px;color:#064e3b;border-bottom:1.5px solid #0f766e;padding-bottom:3px;break-after:avoid}'
+ +'table{border-collapse:collapse;width:100%;font-size:7.5pt}thead{display:table-header-group}tr{break-inside:avoid}'
+ +'th,td{border:1px solid #9db8aa;padding:2px 3px;vertical-align:top;overflow-wrap:break-word}th{background:#e7f1eb;text-align:left}'
+ +'.kop{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px solid #065f46;padding-bottom:8px;margin-bottom:10px}'
+ +'.kop img{width:120px}.kop .meta{text-align:right;font-size:8.5pt;color:#444;line-height:1.55}'
+ +'.siggrid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:20px;break-inside:avoid}.sigspace{height:56px}.signame{border-top:1px solid #111;padding-top:4px;font-weight:700}'
+ +'</style></head><body>'
+ +'<div class="kop"><div><img src="'+LOGO_URI+'" alt="Logo Mayapada"><div style="font-weight:800;color:#064e3b">MAYAPADA HOSPITAL KUNINGAN</div><div style="font-size:8.5pt;font-weight:700;color:#0f766e;letter-spacing:.06em">FMS · BIOMEDIS — IPM &amp; PPM ALAT KESEHATAN</div></div>'
+ +'<div class="meta">Periode <b>'+esc(uniPeriodLabel())+'</b><br>Dicetak '+esc(stampId())+'<br>oleh '+esc(V.printBy||'-')+'</div></div>'
+ +'<h1>'+esc(title)+'</h1>'
  +uniExcelBody()+'<p>Skor = 50% capaian PM + 50% rasio PM/(PM+CM) − 5%×rusak berulang. MTTR hanya informasi.</p>'
+ +'<h2>Pengesahan laporan</h2><p>Kuningan, '+esc(fmtDateId(today()))+'</p><div class="siggrid">'
+ +'<div><div style="font-weight:700">Penanggung jawab Biomedis</div><div class="sigspace"></div><div class="signame">'+esc(V.printPJ||'________________________')+'</div><div style="font-size:8.5pt;color:#555">Nama &amp; tanda tangan</div></div>'
+ +'<div><div style="font-weight:700">Mengetahui — Kepala Unit FMS</div><div class="sigspace"></div><div class="signame">'+esc(KEPALA_UNIT)+'</div><div style="font-size:8.5pt;color:#555">Kepala Unit FMS — nama &amp; tanda tangan</div></div></div>'
  +'<script>window.onload=function(){window.print()}<\/script></body></html>');
  w.document.close();
 }
