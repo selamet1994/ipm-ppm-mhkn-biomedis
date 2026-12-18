@@ -689,7 +689,7 @@ html[data-theme=dark] #bnav button.on{color:#5eead4;background:rgba(20,184,166,.
 .tab.addtab{border:2px solid var(--teal);font-weight:850}
 .menugrid button.addmenu{border:2px solid var(--teal);background:linear-gradient(135deg,rgba(15,118,110,.18),rgba(8,145,178,.12));font-weight:850}
 .addstrip{display:flex;gap:14px;flex-wrap:wrap;align-items:center;background:linear-gradient(118deg,rgba(15,118,110,.16),rgba(8,145,178,.12));border:2px solid var(--teal);border-radius:22px;padding:18px;margin-bottom:14px;box-shadow:var(--glow)}
-.addstrip .grow{min-width:220px}
+.addstrip .grow{flex:1 1 340px;min-width:220px}.addstrip .addbtn{flex:0 1 auto;white-space:nowrap}
 .addbtn{display:inline-flex;align-items:center;gap:9px;background:linear-gradient(120deg,var(--teal),var(--cyan));color:#fff;border:0;border-radius:999px;padding:15px 26px;font-weight:850;font-size:16px;min-height:56px;box-shadow:0 14px 30px rgba(15,118,110,.42);transition:transform .13s}
 .addbtn svg{width:22px;height:22px}.addbtn:hover{transform:translateY(-2px)}.addbtn:active{transform:scale(.97)}
 .addform{background:var(--glass);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border:1.5px solid var(--teal);border-radius:22px;padding:19px;box-shadow:var(--shadow-sm)}
@@ -1960,7 +1960,8 @@ function inventaris(){
  +'<div class="addstrip"><div class="grow"><b style="font-size:17px">Alat baru belum ada di daftar?</b>'
   +'<div class="muted">Tekan tombol <b>＋ Tambah Alat</b> untuk memasukkan alat baru (nama/jenis, serial, ruangan, nilai EM otomatis, jadwal IPM &amp; kalibrasi). Setelah disimpan, alat langsung muncul di Inventaris, Jadwal, PPM, Pengingat, dan Cetak Stiker QR.'
   +(S.added.length?' Saat ini ada <b>'+S.added.length+' alat tambahan</b> di database bersama.':'')+'</div></div>'
-  +'<button class="addbtn" onclick="go(\'tambah\')">'+icon('plus')+'Tambah Alat</button></div>'
+  +'<button class="addbtn" onclick="go(\'tambah\')">'+icon('plus')+'Tambah Alat</button>'
+  +(window.__syReady&&SY.user&&SY.user.role==='admin'?'<button class="addbtn" style="background:#fff;color:var(--teal);border:2px solid var(--teal);box-shadow:none" onclick="openImportExport()">'+icon('db')+'Import / Export Alat</button>':'')+'</div>'
  +'<div class="row"><input id="q" class="grow" placeholder="Cari nama alat, serial, merk, ruangan…" value="'+esc(V.q)+'" oninput="V.q=this.value;V.limit=30;render(\'q\')">'
  +'<select onchange="V.room=this.value;V.limit=30;render()"><option value="semua">Semua ruangan</option>'+rooms().map(r=>'<option '+(V.room===r?'selected':'')+'>'+esc(r)+'</option>').join('')+'</select>'
  +'<select onchange="V.freq=this.value;V.limit=30;render()"><option value="semua">Semua frekuensi</option>'+['T','S','A','-'].map(f=>'<option value="'+f+'" '+(V.freq===f?'selected':'')+'>'+freqLabel(f)+'</option>').join('')+'</select>'
@@ -2943,8 +2944,9 @@ function impReportHtml(){
    +'<button class="ghost" onclick="IMP.report=null;render()">Tutup laporan</button></div>';
  return h;}
 function impDownloadReport(){if(!IMP.report)return;const rows=[['Baris','Serial','Nama Alat','Hasil','Keterangan']].concat(IMP.report.rows.map(x=>[x.line,x.serial,x.nama,x.result,x.note]));impDownloadCsv('laporan-import-alat-'+today()+'.csv',rows)}
+function openImportExport(){if(!window.__syReady||!SY.user||SY.user.role!=='admin'){toast('Menu Import / Export Alat khusus admin.');return}go('data');setTimeout(()=>{const el=document.getElementById('importExportSection');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
 function importExportHtml(){
- return '<div class="sec">Import / Export Daftar Alat Medis</div>'
+ return '<div class="sec" id="importExportSection" style="scroll-margin-top:90px">Import / Export Daftar Alat Medis</div>'
  +'<p class="muted">Khusus admin. Gunakan template resmi agar kolom sesuai inventaris. Export berisi '+units().length+' alat saat ini. Import selalu preview dan validasi dulu; tidak menghapus data lama.</p>'
  +'<div class="row"><button class="ghost" onclick="impTemplateXlsx()">Download template Excel</button>'
  +'<button class="ghost" onclick="impTemplateCsv()">Download template CSV</button>'
@@ -4783,7 +4785,7 @@ const TABICON={dash:'grid',pengingat:'bell',inventaris:'box',tambah:'plus',jadwa
 function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('ipm-ppm-theme',t)}catch(e){}}
 function navBadge(n){return n?'<span class="navbadge" aria-label="'+n+' perlu perhatian">'+(n>99?'99+':n)+'</span>':''}
 function openMenu(){const urg=reminderData().urgent;openModal('<h3>Menu</h3><div class="menugrid">'+syTabs().map(t=>'<button class="'+(t[0]==='tambah'?'addmenu ':'')+((V.tab===t[0]||(V.tab==='ppmform'&&t[0]==='ppm'))?'on':'')+'" onclick="closeModal();go(\''+t[0]+'\')">'+icon(TABICON[t[0]])+t[1]+(t[0]==='pengingat'?navBadge(urg):t[0]==='temuan'&&S.findings.some(f=>f.status==='terbuka')?' ('+S.findings.filter(f=>f.status==='terbuka').length+')':'')+'</button>').join('')+'</div>')}
-const TABS=[['dash','Dashboard'],['pengingat','Pengingat'],['inventaris','Inventaris'],['tambah','＋ Tambah Alat'],['jadwal','Jadwal & Realisasi'],['ppm','PPM & Checklist'],['temuan','Temuan'],['evaluasi','Evaluasi Mutu'],['kpi','KPI Keandalan'],['cetak','Cetak Hasil'],['qrlabel','Cetak Stiker QR'],['bantuan','Bantuan'],['template','Template'],['data','Data']];
+const TABS=[['dash','Dashboard'],['pengingat','Pengingat'],['inventaris','Inventaris'],['tambah','＋ Tambah Alat'],['jadwal','Jadwal & Realisasi'],['ppm','PPM & Checklist'],['temuan','Temuan'],['evaluasi','Evaluasi Mutu'],['kpi','KPI Keandalan'],['cetak','Cetak Hasil'],['qrlabel','Cetak Stiker QR'],['bantuan','Bantuan'],['template','Template'],['data','Data & Backup']];
 const PAGEHEAD={
  pengingat:['Pengingat & Rekap Mingguan','Yang jatuh tempo, terlambat, kalibrasi terdekat, temuan kritis, dan teks rekap siap kirim.'],
  inventaris:['Inventaris Alat Kesehatan','Cari, saring, tambah, edit, hapus alat, dan laporkan kerusakan — EM aktif bergerak mengikuti komponen Insiden.'],
