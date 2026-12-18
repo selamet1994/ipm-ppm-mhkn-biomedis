@@ -4799,7 +4799,7 @@ const TABICON={dash:'grid',pengingat:'bell',inventaris:'box',tambah:'plus',jadwa
 function toggleTheme(){const t=document.documentElement.dataset.theme==='dark'?'light':'dark';document.documentElement.dataset.theme=t;try{localStorage.setItem('ipm-ppm-theme',t)}catch(e){}}
 function navBadge(n){return n?'<span class="navbadge" aria-label="'+n+' perlu perhatian">'+(n>99?'99+':n)+'</span>':''}
 function openMenu(){const urg=reminderData().urgent;openModal('<h3>Menu</h3><div class="menugrid">'+syTabs().map(t=>'<button class="'+(t[0]==='tambah'?'addmenu ':'')+((V.tab===t[0]||(V.tab==='ppmform'&&t[0]==='ppm'))?'on':'')+'" onclick="closeModal();go(\''+t[0]+'\')">'+icon(TABICON[t[0]])+t[1]+(t[0]==='pengingat'?navBadge(urg):t[0]==='temuan'&&S.findings.some(f=>f.status==='terbuka')?' ('+S.findings.filter(f=>f.status==='terbuka').length+')':'')+'</button>').join('')+'</div>')}
-const TABS=[['dash','Dashboard'],['pengingat','Pengingat'],['inventaris','Inventaris'],['tambah','＋ Tambah Alat'],['jadwal','Jadwal & Realisasi'],['ppm','PPM & Checklist'],['temuan','Temuan'],['evaluasi','Evaluasi Mutu'],['kpi','KPI Keandalan'],['cetak','Cetak Hasil'],['qrlabel','Cetak Stiker QR'],['bantuan','Bantuan'],['template','Template'],['data','Data & Backup']];
+const TABS=[['dash','Dashboard'],['pengingat','Pengingat'],['inventaris','Inventaris'],['tambah','＋ Tambah Alat'],['jadwal','Jadwal & Realisasi'],['ppm','PPM & Checklist'],['temuan','Temuan'],['evaluasi','Evaluasi Mutu'],['kpi','Keandalan PM/CM & KPI'],['cetak','Cetak Hasil'],['qrlabel','Cetak Stiker QR'],['bantuan','Bantuan'],['template','Template'],['data','Data & Backup']];
 const PAGEHEAD={
  pengingat:['Pengingat & Rekap Mingguan','Yang jatuh tempo, terlambat, kalibrasi terdekat, temuan kritis, dan teks rekap siap kirim.'],
  inventaris:['Inventaris Alat Kesehatan','Cari, saring, tambah, edit, hapus alat, dan laporkan kerusakan — EM aktif bergerak mengikuti komponen Insiden.'],
@@ -4809,7 +4809,7 @@ const PAGEHEAD={
  ppmform:['Formulir PPM','Isi checklist, foto bukti, dan tanda tangan. Draft tersimpan otomatis dan tersinkron ke database bersama.'],
  temuan:['Temuan & Tindak Lanjut','Temuan dari PPM terhubung ke kejadian kerusakan dan EM dinamis, penanggung jawab, target selesai, dan status tag-out alat.'],
  evaluasi:['Evaluasi Mutu','Kepatuhan IPM dan kalibrasi alat EM ≥ 15 terhadap target mutu 90%.'],
- kpi:['KPI Keandalan Alat High-End','Log downtime dan rekap keandalan (uptime) CT-SCAN, MRI, Cathlab terhadap target KPI 98% — tersinkron antar perangkat.'],
+ kpi:['Keandalan PM/CM & KPI Terpadu','Jadwal IPM metode EM, logbook PM/CM, target minimal skor KPI, dan downtime high-end dalam satu menu.'],
  cetak:['Cetak Hasil','Enam dokumen A4 siap dilaporkan: pratinjau, cetak/PDF, unduh HTML, dan Excel.'],
  qrlabel:['Cetak Stiker QR Alat','Saring, centang, pratinjau, lalu cetak A4 massal atau unduh PNG label QR untuk ditempel di alat.'],
  bantuan:['Bantuan','Pusat belajar: manual lengkap web ini — cari topik, ikuti jalur belajar, unduh atau cetak panduannya.'],
@@ -4857,7 +4857,7 @@ function render(focusId){
  const hp=document.getElementById('hpillCount');if(hp){const us=units();hp.textContent=us.length+' unit · '+new Set(us.map(u=>u.nama)).size+' jenis'}
  const app=document.getElementById('app');
  app.innerHTML=pageHeadHtml()+(V.tab==='dash'?dash():V.tab==='pengingat'?pengingat():V.tab==='inventaris'?inventaris():V.tab==='tambah'?tambahView():V.tab==='jadwal'?jadwal():V.tab==='ppm'?ppm()
-  :V.tab==='ppmform'?ppmForm():V.tab==='temuan'?temuan():V.tab==='evaluasi'?evaluasi():V.tab==='kpi'?kpiView():V.tab==='cetak'?cetakView():V.tab==='qrlabel'?qrLabelView():V.tab==='bantuan'?bantuanView():V.tab==='template'?templateView():V.tab==='pengguna'?usersView():syDataView());
+  :V.tab==='ppmform'?ppmForm():V.tab==='temuan'?temuan():V.tab==='evaluasi'?evaluasi():V.tab==='kpi'?unifiedKpiView():V.tab==='cetak'?cetakView():V.tab==='qrlabel'?qrLabelView():V.tab==='bantuan'?bantuanView():V.tab==='template'?templateView():V.tab==='pengguna'?usersView():syDataView());
  if(viewInNext){viewInNext=false;app.classList.remove('viewin');void app.offsetWidth;app.classList.add('viewin')}
  animateCounts();
  if(V.tab==='ppmform')initSig();
@@ -5645,6 +5645,406 @@ function syStable(o){ if(o===null||typeof o!=='object') return JSON.stringify(o)
 function syClone(o){ return o==null?o:JSON.parse(JSON.stringify(o)); }
 function syUuid(){ return 'op'+Date.now().toString(36)+Math.random().toString(36).slice(2,10)+Math.random().toString(36).slice(2,6); }
 function syRoleLabel(r){ return r==='admin'?'Admin':r==='biomedis'?'Biomedis':r==='viewer'?'Lihat saja (viewer)':r; }
+
+// ===== Modul Terpadu Jadwal EM + Logbook PM/CM + Skor KPI =====
+// Sumber konsep: Jadwal IPM Metode EM 2027 + Logbook Keandalan PM/CM Target Minimal KPI 2027.
+// Data memakai inventaris, realisasi, damageEvents, downtimeLogs, dan kpiConfig yang sudah ada/sinkron.
+function uniInit(){
+ if(V.uniYear==null)V.uniYear=Math.max(2027,CURY);
+ if(V.uniMonth==null)V.uniMonth=0; // 0 = setahun
+ if(!V.uniTab)V.uniTab='ringkasan';
+ if(V.uniRoom==null)V.uniRoom='semua';
+ if(V.uniQ==null)V.uniQ='';
+ if(V.uniEm==null)V.uniEm='15'; // filter awal EM>=15, semua alat tetap bisa dipilih
+ if(V.uniLimit==null)V.uniLimit=80;
+}
+function uniMonths(){uniInit();return V.uniMonth?[V.uniMonth]:[1,2,3,4,5,6,7,8,9,10,11,12]}
+function uniPeriodLabel(){uniInit();return V.uniMonth?MN[V.uniMonth-1]+' '+V.uniYear:'Tahun '+V.uniYear}
+function uniUnits(){
+ uniInit();const q=String(V.uniQ||'').toLowerCase();
+ return units().filter(u=>{
+  if(V.uniRoom!=='semua'&&u.ruangan!==V.uniRoom)return false;
+  if(V.uniEm==='15'&&u.em<15)return false;
+  if(V.uniEm==='20'&&u.em<20)return false;
+  if(V.uniEm==='12'&&(u.em<12||u.em>14))return false;
+  if(V.uniEm==='rendah'&&u.em>=12)return false;
+  return !q||(u.nama+' '+u.serial+' '+u.merk+' '+u.ruangan).toLowerCase().includes(q);
+ }).sort((a,b)=>(b.em-a.em)||a.nama.localeCompare(b.nama)||a.serial.localeCompare(b.serial));
+}
+function uniCfg(u){return kpiCfgMap()[u.id]||{}}
+function uniTargetPmYear(u){
+ const c=uniCfg(u);
+ if(c.targetPm!=null&&c.targetPm!=='')return Math.max(0,kpiNum(c.targetPm,0));
+ return ipmMonths(u,V.uniYear).length;
+}
+function uniTargetSkor(u){
+ const c=uniCfg(u);
+ if(c.targetSkor!=null&&c.targetSkor!=='')return Math.max(0,Math.min(100,kpiNum(c.targetSkor,85)));
+ const kritis=/IGD|CATHLAB/i.test(u.ruangan||'')||/cathlab/i.test(u.nama||'');
+ return kritis?90:85;
+}
+function uniLogAktivitas(l){
+ if(l.aktivitas==='PM'||l.aktivitas==='CM')return l.aktivitas;
+ return l.kategori==='Planned Maintenance'?'PM':'CM';
+}
+function uniAllLogs(){
+ const logs=kpiLogs().map(l=>Object.assign({},l,{
+  aktivitas:uniLogAktivitas(l),sumberLog:l.sumberLog||'downtimeLogs',
+  tanggal:l.tanggal||'',durasiFinal:kpiIsOngoing(l)?null:kpiNum(l.durasiJam,kpiDurasiFull(l.tanggal,l.jamMulai,l.tanggalSelesai,l.jamSelesai)),
+  berlangsung:kpiIsOngoing(l)
+ }));
+ const linkedSchedule=new Set(logs.map(l=>l.linkedScheduleKey).filter(Boolean));
+ Object.keys(S.comp||{}).forEach(k=>{
+  if(linkedSchedule.has(k))return;
+  const a=parseScheduleKey(k);if(a.type!=='IPM')return;
+  const u=unit(a.unitId);if(!u)return;
+  const c=S.comp[k]||{};
+  logs.push({id:'complog-'+k,linkedScheduleKey:k,unitId:a.unitId,unitNama:u.nama,
+   aktivitas:'PM',kategori:'Planned Maintenance',
+   tanggal:c.date||(a.year+'-'+String(a.month).padStart(2,'0')+'-01'),
+   gejala:c.note||'PM/IPM terjadwal selesai',tindakan:c.via==='ppm'?'Form PPM & Checklist selesai':'Realisasi IPM dari Jadwal & Realisasi',
+   jamMulai:'',jamSelesai:c.jam||c.time||'',tanggalSelesai:c.date||'',durasiFinal:0,berlangsung:false,
+   penanganan:'Internal',teknisi:c.by||'',sumberLog:'realisasi-ipm'});
+ });
+ const linkedDamage=new Set(logs.map(l=>l.damageId).filter(Boolean));
+ const linkedLog=new Set(logs.map(l=>l.id));
+ dmgEvents().forEach(ev=>{
+  if(linkedDamage.has(ev.id)||(ev.linkedDowntimeId&&linkedLog.has(ev.linkedDowntimeId)))return;
+  if(ev.status==='dibatalkan')return;
+  const u=unit(ev.unitId);
+  logs.push({id:'dmglog-'+ev.id,damageId:ev.id,unitId:ev.unitId,unitNama:u?u.nama:'(alat terhapus)',
+   aktivitas:'CM',kategori:'Unplanned Downtime',tanggal:ev.occurredAt||ev.reportedAt||'',
+   gejala:ev.symptom||'',tindakan:ev.repairAction||'',jamMulai:'',jamSelesai:'',tanggalSelesai:ev.completedAt||'',
+   durasiFinal:kpiNum(ev.downtimeHours,0),berlangsung:!ev.completedAt&&!ev.verifiedAt,
+   penanganan:ev.repairBy||ev.owner||'',teknisi:ev.repairBy||ev.owner||'',sumberLog:'damageEvents',status:ev.status});
+ });
+ return logs.sort((a,b)=>String(a.tanggal+' '+(a.jamMulai||'')).localeCompare(String(b.tanggal+' '+(b.jamMulai||''))));
+}
+function uniLogsPeriod(unitId){
+ uniInit();const ms=new Set(uniMonths());
+ return uniAllLogs().filter(l=>(!unitId||l.unitId===unitId)&&+String(l.tanggal||'').slice(0,4)===V.uniYear&&ms.has(+String(l.tanggal||'').slice(5,7)));
+}
+function uniRepeatIds(logs){
+ const by={};logs.filter(l=>l.aktivitas==='CM').forEach(l=>{(by[l.unitId]=by[l.unitId]||[]).push(l)});
+ const out=new Set();
+ Object.values(by).forEach(arr=>{
+  arr.sort((a,b)=>String(a.tanggal).localeCompare(String(b.tanggal)));
+  for(let i=1;i<arr.length;i++){
+   const a=new Date(arr[i-1].tanggal+'T00:00:00'),b=new Date(arr[i].tanggal+'T00:00:00');
+   const diff=Math.round((b-a)/86400000);
+   if(diff>=0&&diff<=7)out.add(arr[i].id);
+  }
+ });
+ return out;
+}
+function uniScore(targetPm,realPm,cm,repeat){
+ const capaianPm=targetPm>0?Math.min(realPm/targetPm,1):0;
+ const rasio=(realPm+cm)>0?realPm/(realPm+cm):(targetPm>0?1:0);
+ const skor=targetPm===0?0:Math.max(0,(0.5*capaianPm)+(0.5*rasio)-(0.05*repeat))*100;
+ return{capaianPm:capaianPm*100,rasio:rasio*100,skor:skor};
+}
+function uniRow(u,repeatIds){
+ uniInit();const ms=uniMonths();
+ const schedIpm=ipmMonths(u,V.uniYear).filter(m=>ms.includes(m));
+ const schedK=(u.kal&&ms.includes(+u.kal))?1:0;
+ const doneIpm=schedIpm.filter(m=>S.comp[ckey(u.id,m,'IPM',V.uniYear)]).length;
+ const doneK=schedK&&S.comp[ckey(u.id,+u.kal,'K',V.uniYear)]?1:0;
+ const logs=uniLogsPeriod(u.id);
+ const pmLogs=logs.filter(l=>l.aktivitas==='PM');
+ const cmLogs=logs.filter(l=>l.aktivitas==='CM');
+ // PM logbook yang tidak menandai jadwal dihitung sebagai PM tambahan; yang terhubung jadwal tidak dobel.
+ const pmTambahan=pmLogs.filter(l=>{
+  if(l.linkedScheduleKey)return false;
+  const m=+String(l.tanggal||'').slice(5,7);
+  return !schedIpm.includes(m)||!S.comp[ckey(u.id,m,'IPM',V.uniYear)];
+ }).length;
+ const realPm=doneIpm+pmTambahan;
+ const targetPm=V.uniMonth?schedIpm.length:uniTargetPmYear(u);
+ const cm=cmLogs.length;
+ const downtime=cmLogs.reduce((a,l)=>a+(l.durasiFinal||0),0);
+ const durasiPm=pmLogs.reduce((a,l)=>a+(l.durasiFinal||0),0);
+ const repeat=cmLogs.filter(l=>repeatIds.has(l.id)||l.berulang===true||l.berulang==='Ya').length;
+ const sc=uniScore(targetPm,realPm,cm,repeat);
+ const targetSkor=uniTargetSkor(u);
+ const dueIpm=schedIpm.filter(m=>V.uniYear<CURY||(V.uniYear===CURY&&m<=CURM)).length;
+ const dinilai=targetPm>0&&(realPm>0||cm>0||dueIpm>0||(schedIpm.length===0&&V.uniYear<CURY));
+ return{u:u,schedIpm:schedIpm.length,schedK:schedK,doneIpm:doneIpm,doneK:doneK,
+  targetPm:targetPm,realPm:realPm,pmLog:pmLogs.length,pmTambahan:pmTambahan,cm:cm,
+  downtime:Math.round(downtime*100)/100,durasiPm:Math.round(durasiPm*100)/100,
+  mttr:cm?Math.round(downtime/cm*100)/100:0,repeat:repeat,
+  capaianPm:sc.capaianPm,rasio:(realPm+cm)>0?sc.rasio:null,skor:dinilai?sc.skor:null,targetSkor:targetSkor,
+  capaianTarget:dinilai&&targetSkor?sc.skor/targetSkor*100:null,dinilai:dinilai,dueIpm:dueIpm,
+  status:targetPm===0?'Tidak dinilai':(!dinilai?'Belum dinilai':(sc.skor>=targetSkor?'TERCAPAI':'BELUM TERCAPAI'))};
+}
+function uniRows(){
+ const repeatIds=uniRepeatIds(uniAllLogs());
+ return uniUnits().map(u=>uniRow(u,repeatIds));
+}
+function uniSummary(rows){
+ const sum=k=>rows.reduce((a,r)=>a+(r[k]||0),0);
+ const dinilai=rows.filter(r=>r.dinilai);
+ const avg=k=>dinilai.length?dinilai.reduce((a,r)=>a+r[k],0)/dinilai.length:null;
+ const skor=avg('skor'),target=avg('targetSkor');
+ return{unit:rows.length,dinilai:dinilai.length,belumDinilai:rows.filter(r=>r.targetPm>0&&!r.dinilai).length,schedIpm:sum('schedIpm'),doneIpm:sum('doneIpm'),
+  schedK:sum('schedK'),doneK:sum('doneK'),targetPm:sum('targetPm'),realPm:sum('realPm'),
+  pmLog:sum('pmLog'),cm:sum('cm'),downtime:Math.round(sum('downtime')*100)/100,
+  durasiPm:Math.round(sum('durasiPm')*100)/100,repeat:sum('repeat'),
+  mttr:sum('cm')?Math.round(sum('downtime')/sum('cm')*100)/100:0,
+  skor:skor,target:target,capaianTarget:(skor!=null&&target)?skor/target*100:null};
+}
+function uniFiltersHtml(){
+ uniInit();
+ return '<div class="row" style="align-items:end;margin:12px 0">'
+ +'<label class="f" style="margin:0">Tahun<select onchange="V.uniYear=+this.value;V.kpiYear=V.uniYear;V.uniLimit=80;render()">'
+ +[2026,2027,2028].map(y=>'<option value="'+y+'"'+(V.uniYear===y?' selected':'')+'>'+y+'</option>').join('')+'</select></label>'
+ +'<label class="f" style="margin:0">Periode<select onchange="V.uniMonth=+this.value;V.uniLimit=80;render()">'
+ +'<option value="0"'+(!V.uniMonth?' selected':'')+'>Setahun</option>'
+ +MN.map((n,i)=>'<option value="'+(i+1)+'"'+(V.uniMonth===i+1?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+ +'<label class="f" style="margin:0">Ruangan<select onchange="V.uniRoom=this.value;V.uniLimit=80;render()">'
+ +'<option value="semua">Semua ruangan</option>'+rooms().map(r=>'<option'+(V.uniRoom===r?' selected':'')+'>'+esc(r)+'</option>').join('')+'</select></label>'
+ +'<label class="f" style="margin:0">Kelompok EM<select onchange="V.uniEm=this.value;V.uniLimit=80;render()">'
+ +[['semua','Semua EM'],['20','EM ≥ 20 · T'],['15','EM ≥ 15'],['12','EM 12–14 · A'],['rendah','EM < 12']].map(x=>'<option value="'+x[0]+'"'+(V.uniEm===x[0]?' selected':'')+'>'+x[1]+'</option>').join('')+'</select></label>'
+ +'<input id="uniQ" class="grow" placeholder="Cari alat / SN / merk / ruangan…" value="'+esc(V.uniQ)+'" oninput="V.uniQ=this.value;V.uniLimit=80;render(\'uniQ\')">'
+ +'</div>';
+}
+function uniTabsHtml(){
+ const tabs=[['ringkasan','Ringkasan'],['jadwal','Jadwal EM'],['logbook','Logbook PM/CM'],['skor','Skor KPI'],['downtime','Downtime High-End']];
+ return '<div class="row" style="margin:10px 0">'+tabs.map(t=>'<button class="chip '+(V.uniTab===t[0]?'on':'')+'" onclick="V.uniTab=\''+t[0]+'\';render()">'+t[1]+'</button>').join('')+'</div>';
+}
+function uniCard(num,label){return '<div class="card"><div class="num">'+num+'</div><div class="lab">'+label+'</div></div>'}
+function uniPct(v,dec){return v==null?'Belum dinilai':kpiFmt(v,dec==null?1:dec)+'%'}
+function uniPctDash(v,dec){return v==null?'-':kpiFmt(v,dec==null?1:dec)+'%'}
+function uniRingkasanHtml(rows){
+ const s=uniSummary(rows);
+ const pct=(a,b)=>b?kpiFmt(a/b*100,1)+'%':'-';
+ return '<div class="grid kpi">'
+ +uniCard(uniPct(s.skor,1),'Skor keberhasilan rata-rata unit dinilai<br>target minimal rata-rata '+uniPctDash(s.target,1)+' · capaian '+uniPct(s.capaianTarget,1))
+ +uniCard(s.doneIpm+'/'+s.schedIpm,'Realisasi IPM terjadwal<br>'+pct(s.doneIpm,s.schedIpm)+' · '+uniPeriodLabel())
+ +uniCard(s.doneK+'/'+s.schedK,'Realisasi kalibrasi<br>'+pct(s.doneK,s.schedK))
+ +uniCard(s.cm,'Kejadian CM / rusak<br>downtime '+kpiFmt(s.downtime,2)+' jam · MTTR '+kpiFmt(s.mttr,2)+' jam')
+ +uniCard(s.repeat,'Rusak berulang ≤7 hari<br>pengurang skor 5% per kejadian')
+ +uniCard(s.unit,'Unit sesuai filter<br>'+s.dinilai+' unit dinilai · '+s.belumDinilai+' belum dinilai')
+ +'</div>'
+ +'<div class="alert"><b>Satu alur:</b> EM menentukan jadwal IPM; realisasi IPM/kalibrasi diambil dari Jadwal &amp; Realisasi; PM/CM dicatat di Logbook; skor = 50% capaian PM + 50% rasio PM/(PM+CM) − 5%×rusak berulang. Sebelum PM pertama, jatuh tempo IPM, atau CM pertama statusnya <b>Belum dinilai</b>. MTTR hanya informasi, tanpa target SLA.</div>'
+ +uniSkorTableHtml(rows.slice(0,15),'15 alat EM tertinggi — ringkasan skor');
+}
+function uniJadwalHtml(rows){
+ const list=rows.slice(0,V.uniLimit);
+ let h='<div class="sec" style="margin-top:0">Jadwal IPM metode EM & kalibrasi '+V.uniYear+'</div>'
+ +'<p class="muted">EM ≥20 tiap 4 bulan (T), EM 15–19 tiap 6 bulan (S), EM 12–14 1×/tahun (A), EM &lt;12 sesuai keperluan. ✓ = realisasi tercatat. Menampilkan '+list.length+' dari '+rows.length+' unit sesuai filter.</p>'
+ +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Alat / SN</th><th>Ruangan</th><th>EM</th><th>Freq</th>'
+ +MS.map(m=>'<th>'+m+'</th>').join('')+'<th>IPM</th><th>K</th></tr></thead><tbody>';
+ h+=list.map(r=>{
+  const u=r.u,ipm=ipmMonths(u,V.uniYear);
+  return '<tr><td><b>'+esc(u.nama)+'</b><br><span class="muted">'+esc(u.serial)+'</span></td><td>'+esc(u.ruangan)+'</td><td><b>'+u.em+'</b></td><td>'+esc(u.freq)+'</td>'
+  +[1,2,3,4,5,6,7,8,9,10,11,12].map(m=>{
+    const codes=[];
+    if(ipm.includes(m))codes.push('IPM'+(S.comp[ckey(u.id,m,'IPM',V.uniYear)]?' ✓':''));
+    if(+u.kal===m)codes.push('K'+(S.comp[ckey(u.id,m,'K',V.uniYear)]?' ✓':''));
+    return '<td>'+esc(codes.join(' '))+'</td>';
+   }).join('')
+  +'<td>'+r.doneIpm+'/'+r.schedIpm+'</td><td>'+r.doneK+'/'+r.schedK+'</td></tr>';
+ }).join('')+'</tbody></table></div>';
+ if(rows.length>list.length)h+='<p style="text-align:center"><button class="primary" onclick="V.uniLimit+=80;render()">Tampilkan lagi</button></p>';
+ return h;
+}
+function uniLogbookHtml(rows){
+ const ids=new Set(rows.map(r=>r.u.id));
+ const repeatIds=uniRepeatIds(uniAllLogs());
+ const logs=uniLogsPeriod().filter(l=>ids.has(l.unitId)).slice().reverse();
+ let h='<div class="row" style="align-items:center"><div class="sec" style="margin:0;flex:1">Logbook harian PM & CM — '+uniPeriodLabel()+'</div>'
+ +(kpiCanWrite()?'<button class="primary" onclick="uniOpenLogForm()">＋ Catat PM / CM</button>':'')+'</div>'
+ +'<p class="muted">CM dari log downtime dan Lapor Kerusakan digabung tanpa dobel. Rusak berulang dihitung otomatis bila CM unit sama terjadi lagi ≤7 hari.</p>'
+ +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Tanggal</th><th>Alat / Ruangan</th><th>Aktivitas</th><th>Keluhan / Item PM</th><th>Tindakan</th><th>Jam</th><th>Durasi</th><th>Pelaksana</th><th>Berulang</th><th>Teknisi/Vendor</th><th></th></tr></thead><tbody>';
+ h+=logs.length?logs.slice(0,V.uniLimit).map(l=>{
+  const u=unit(l.unitId);
+  return '<tr><td>'+esc(fmtDateId(l.tanggal))+'</td><td><b>'+esc(l.unitNama||(u?u.nama:l.unitId))+'</b><br><span class="muted">'+esc(u?u.ruangan:'')+' · '+esc(u?u.serial:'')+'</span></td>'
+  +'<td><b>'+l.aktivitas+'</b>'+(l.berlangsung?'<br><span class="badge">BERLANGSUNG</span>':'')+'</td><td>'+esc(l.gejala||'-')+'</td><td>'+esc(l.tindakan||'-')+'</td>'
+  +'<td>'+esc(l.jamMulai||'-')+'–'+esc(l.berlangsung?'berlangsung':(l.jamSelesai||'-'))+'</td>'
+  +'<td>'+(l.berlangsung?'ESTIMASI '+kpiFmt(kpiElapsedJam(l),2):kpiFmt(l.durasiFinal,2))+' jam</td>'
+  +'<td>'+esc(l.penanganan||'-')+'</td><td>'+(repeatIds.has(l.id)||l.berulang?'Ya':'Tidak')+'</td><td>'+esc(l.teknisi||'-')+'</td>'
+  +'<td>'+(kpiCanWrite()&&l.sumberLog==='downtimeLogs'?'<button class="chip" onclick="uniOpenLogForm(\''+l.id+'\')">Edit</button>':'')+'</td></tr>';
+ }).join(''):'<tr><td colspan="11">Belum ada catatan PM/CM pada periode/filter ini.</td></tr>';
+ h+='</tbody></table></div>';
+ if(logs.length>V.uniLimit)h+='<p style="text-align:center"><button class="primary" onclick="V.uniLimit+=80;render()">Tampilkan lagi</button></p>';
+ return h;
+}
+function uniSkorTableHtml(rows,title){
+ let h='<div class="sec">'+esc(title||('Skor keberhasilan PM/CM — '+uniPeriodLabel()))+'</div>'
+ +'<div style="overflow-x:auto"><table class="tbl"><thead><tr><th>Alat / SN</th><th>Ruangan</th><th>EM</th><th>Target PM</th><th>Realisasi PM</th><th>Capaian PM</th><th>CM</th><th>Rasio PM vs CM</th><th>Downtime</th><th>MTTR</th><th>Berulang</th><th>Skor</th><th>Target Minimal</th><th>Capaian Target</th><th>Status</th><th></th></tr></thead><tbody>';
+ h+=rows.map(r=>'<tr><td><b>'+esc(r.u.nama)+'</b><br><span class="muted">'+esc(r.u.merk)+' · '+esc(r.u.serial)+'</span></td><td>'+esc(r.u.ruangan)+'</td><td>'+r.u.em+' '+esc(r.u.freq)+'</td>'
+ +'<td>'+r.targetPm+'</td><td>'+r.realPm+'</td><td>'+kpiFmt(r.capaianPm,1)+'%</td><td>'+r.cm+'</td><td>'+uniPctDash(r.rasio,1)+'</td>'
+ +'<td>'+kpiFmt(r.downtime,2)+' jam</td><td>'+kpiFmt(r.mttr,2)+' jam</td><td>'+r.repeat+'</td>'
+ +'<td><b>'+uniPct(r.skor,1)+'</b></td><td>'+kpiFmt(r.targetSkor,1)+'%</td><td>'+uniPct(r.capaianTarget,1)+'</td><td><b>'+r.status+'</b></td>'
+ +'<td>'+(kpiIsAdmin()?'<button class="chip" onclick="uniOpenTargetForm(\''+r.u.id+'\')">Target</button>':'')+'</td></tr>').join('');
+ return h+'</tbody></table></div>';
+}
+function uniSkorHtml(rows){
+ const s=uniSummary(rows);
+ return '<div class="grid kpi">'
+ +uniCard(uniPct(s.skor,2),'Skor keberhasilan rata-rata unit dinilai ('+s.dinilai+' dinilai, '+s.belumDinilai+' belum dinilai)')
+ +uniCard(uniPctDash(s.target,2),'Target minimal KPI rata-rata unit dinilai')
+ +uniCard(uniPct(s.capaianTarget,2),'Capaian terhadap target KPI')
+ +uniCard(s.targetPm,'Total target PM periode ini')
+ +uniCard(s.realPm,'Total realisasi PM')
+ +uniCard(s.cm,'Total CM · downtime '+kpiFmt(s.downtime,2)+' jam')
+ +'</div><p class="muted">Target PM bawaan mengikuti jadwal EM. Admin dapat mengubah target PM/tahun dan target minimal skor per alat lewat tombol Target. Bawaan target skor: 90% IGD/Cathlab, 85% unit lain.</p>'
+ +uniSkorTableHtml(rows.slice(0,V.uniLimit))
+ +(rows.length>V.uniLimit?'<p style="text-align:center"><button class="primary" onclick="V.uniLimit+=80;render()">Tampilkan lagi</button></p>':'');
+}
+function unifiedKpiView(){
+ uniInit();
+ if(V.uniTab==='downtime'){
+  V.kpiYear=V.uniYear; if(V.uniMonth)V.kpiMonth=V.uniMonth;
+  return uniFiltersHtml()+uniTabsHtml()+kpiView();
+ }
+ const rows=uniRows();
+ let h=uniFiltersHtml()+uniTabsHtml()
+ +'<div class="row" style="margin:8px 0"><button class="ghost" onclick="uniPrint()">'+icon('printer')+' Cetak A4</button>'
+ +'<button class="ghost" onclick="uniDownloadExcel()">Unduh Excel (.xls)</button>'
+ +'<button class="ghost" onclick="uniDownloadCsv()">Unduh CSV Skor</button>'
+ +'<button class="ghost" onclick="uniDownloadLogCsv()">Unduh CSV Logbook</button></div>';
+ if(!kpiCanWrite())h+='<div class="alert">Mode lihat saja: rekap dapat dibaca/diunduh, catatan PM/CM tidak dapat diubah.</div>';
+ if(V.uniTab==='jadwal')h+=uniJadwalHtml(rows);
+ else if(V.uniTab==='logbook')h+=uniLogbookHtml(rows);
+ else if(V.uniTab==='skor')h+=uniSkorHtml(rows);
+ else h+=uniRingkasanHtml(rows);
+ return h;
+}
+function uniOpenLogForm(id){
+ if(!kpiCanWrite()){toast('Akun lihat saja tidak bisa mencatat PM/CM.');return}
+ const l=id?kpiLogs().find(x=>x.id===id):null;
+ if(id&&!l){toast('Catatan tidak ditemukan.');return}
+ const us=units().slice().sort((a,b)=>a.nama.localeCompare(b.nama)||a.serial.localeCompare(b.serial));
+ const val=(k,d)=>esc(l&&l[k]!=null?l[k]:(d||''));
+ const akt=l?uniLogAktivitas(l):'PM';
+ openModal('<h3>'+(l?'Edit':'Catat')+' Logbook PM / CM</h3>'
+ +'<div class="row"><label class="f" style="flex:1">Tanggal<input id="u_tanggal" type="date" value="'+val('tanggal',today())+'"></label>'
+ +'<label class="f" style="flex:1">Jenis Aktivitas<select id="u_aktivitas"><option value="PM"'+(akt==='PM'?' selected':'')+'>Preventive Maintenance (PM)</option><option value="CM"'+(akt==='CM'?' selected':'')+'>Corrective Maintenance (CM)</option></select></label></div>'
+ +'<label class="f">Alat<select id="u_unit">'+us.map(u=>'<option value="'+u.id+'"'+(l&&l.unitId===u.id?' selected':'')+'>'+esc(u.nama)+' — '+esc(u.ruangan)+' · SN '+esc(u.serial)+' · EM '+u.em+'</option>').join('')+'</select></label>'
+ +'<label class="f">Keluhan / Gejala / Item PM<textarea id="u_gejala" rows="2">'+val('gejala')+'</textarea></label>'
+ +'<label class="f">Tindakan Teknis Elektromedik<textarea id="u_tindakan" rows="2">'+val('tindakan')+'</textarea></label>'
+ +'<div class="row"><label class="f" style="flex:1">Jam Mulai<input id="u_mulai" type="time" value="'+val('jamMulai','08:00')+'" oninput="uniFormDurasi()"></label>'
+ +'<label class="f" style="flex:1">Tanggal Selesai<input id="u_tanggal_selesai" type="date" value="'+val('tanggalSelesai',l?l.tanggal:today())+'" oninput="uniFormDurasi()"></label>'
+ +'<label class="f" style="flex:1">Jam Selesai<input id="u_selesai" type="time" value="'+val('jamSelesai','09:00')+'" oninput="uniFormDurasi()"></label></div>'
+ +'<p class="muted" id="u_durasi"></p>'
+ +'<label class="f">Pelaksana Perbaikan<select id="u_penanganan">'+KPI_PENANGANAN.map(k=>'<option'+(l&&l.penanganan===k?' selected':'')+'>'+k+'</option>').join('')+'</select></label>'
+ +'<label class="f">Nama Teknisi / Vendor<input id="u_teknisi" list="uniTeknisiList" value="'+val('teknisi')+'"></label>'
+ +'<datalist id="uniTeknisiList">'+TEAM.map(t=>'<option value="'+esc(t)+'">').join('')+'</datalist>'
+ +'<label style="display:flex;gap:8px;align-items:flex-start"><input id="u_tandai" type="checkbox" checked style="margin-top:3px"><span>Bila PM dan alat dijadwalkan IPM bulan tersebut, tandai realisasi IPM selesai</span></label>'
+ +'<div class="merr" id="u_err"></div><div class="mbtns"><button class="ghost" onclick="closeModal()">Batal</button>'
+ +'<button class="primary" onclick="uniSaveLog(\''+(id||'')+'\')">Simpan logbook</button></div>',true);
+ uniFormDurasi();
+}
+function uniFormDurasi(){
+ const el=document.getElementById('u_durasi');if(!el)return;
+ const d=kpiDurasiFull(document.getElementById('u_tanggal').value,document.getElementById('u_mulai').value,
+  document.getElementById('u_tanggal_selesai').value,document.getElementById('u_selesai').value);
+ el.innerHTML='Durasi otomatis: <b>'+kpiFmt(d,2)+' jam</b>. Untuk CM, durasi ini menjadi unplanned downtime.';
+}
+function uniSaveLog(id){
+ const g=x=>document.getElementById(x).value.trim();
+ const err=document.getElementById('u_err');
+ const fail=m=>{if(err)err.textContent=m;toast(m,6000)};
+ const u=unit(g('u_unit'));if(!u)return fail('Pilih alat dulu.');
+ if(!g('u_tanggal')||!g('u_gejala')||!g('u_mulai')||!g('u_selesai')||!g('u_teknisi'))return fail('Tanggal, keluhan/item PM, jam mulai/selesai, dan teknisi wajib diisi.');
+ const akt=g('u_aktivitas');
+ const durasi=kpiDurasiFull(g('u_tanggal'),g('u_mulai'),g('u_tanggal_selesai')||g('u_tanggal'),g('u_selesai'));
+ let log=id?kpiLogs().find(x=>x.id===id):null;
+ if(!log){log={id:'pmcm'+Date.now().toString(36)+Math.random().toString(36).slice(2,8),contoh:false,damageId:'',createdAt:new Date().toISOString()};kpiLogs().push(log)}
+ Object.assign(log,{unitId:u.id,unitNama:u.nama,aktivitas:akt,
+  kategori:akt==='PM'?'Planned Maintenance':'Unplanned Downtime',tanggal:g('u_tanggal'),
+  gejala:g('u_gejala'),tindakan:g('u_tindakan'),jamMulai:g('u_mulai'),
+  tanggalSelesai:g('u_tanggal_selesai')||g('u_tanggal'),jamSelesai:g('u_selesai'),
+  durasiJam:durasi,status:'selesai',penanganan:g('u_penanganan'),teknisi:g('u_teknisi'),
+  sumberLog:'logbook-pm-cm',updatedAt:new Date().toISOString()});
+ let msg='';
+ if(akt==='PM'&&document.getElementById('u_tandai').checked){
+  const y=+g('u_tanggal').slice(0,4),m=+g('u_tanggal').slice(5,7);
+  if(ipmMonths(u,y).includes(m)){
+   const k=ckey(u.id,m,'IPM',y);log.linkedScheduleKey=k;
+   if(!S.comp[k])S.comp[k]={date:g('u_tanggal'),time:g('u_selesai'),jam:g('u_selesai'),by:g('u_teknisi'),note:'Dari Logbook PM/CM: '+g('u_gejala'),via:'logbook-pm-cm'};
+   msg=' Realisasi IPM '+MN[m-1]+' '+y+' ditandai selesai.';
+  }
+ }
+ if(!save())return;
+ closeModal();V.uniTab='logbook';render();
+ toast('Logbook '+akt+' '+u.nama+' tersimpan ('+kpiFmt(durasi,2)+' jam).'+msg,8000);
+}
+function uniOpenTargetForm(unitId){
+ if(!kpiIsAdmin()){toast('Target hanya dapat diubah admin.');return}
+ const u=unit(unitId);if(!u)return;
+ const c=uniCfg(u);
+ openModal('<h3>Target KPI — '+esc(u.nama)+'</h3>'
+ +'<p class="muted">Kosongkan untuk memakai bawaan: target PM dari jadwal EM ('+ipmMonths(u,V.uniYear).length+'×/tahun), target skor '+(/IGD|CATHLAB/i.test(u.ruangan)?90:85)+'%.</p>'
+ +'<label class="f">Target PM setahun (kali)<input id="ut_pm" type="number" min="0" step="1" value="'+esc(c.targetPm==null?'':c.targetPm)+'"></label>'
+ +'<label class="f">Target minimal skor KPI (%)<input id="ut_skor" type="number" min="0" max="100" step="0.1" value="'+esc(c.targetSkor==null?'':c.targetSkor)+'"></label>'
+ +'<div class="mbtns"><button class="ghost" onclick="closeModal()">Batal</button><button class="primary" onclick="uniSaveTarget(\''+unitId+'\')">Simpan target</button></div>');
+}
+function uniSaveTarget(unitId){
+ const pm=document.getElementById('ut_pm').value.trim();
+ const skor=document.getElementById('ut_skor').value.trim();
+ const cfg=kpiCfgMap();const c=Object.assign({},cfg[unitId]||{});
+ if(pm==='')delete c.targetPm;else c.targetPm=Math.max(0,kpiNum(pm,0));
+ if(skor==='')delete c.targetSkor;else c.targetSkor=Math.max(0,Math.min(100,kpiNum(skor,85)));
+ c.id=c.id||('kpi-'+unitId);c.unitId=unitId;c.updatedAt=new Date().toISOString();
+ cfg[unitId]=c;
+ if(!save())return;
+ closeModal();render();toast('Target KPI alat tersimpan dan tersinkron sebagai konfigurasi KPI.');
+}
+function uniExcelBody(){
+ const rows=uniRows(),s=uniSummary(rows);
+ const jadwal=excelTable('Jadwal IPM Metode EM & Kalibrasi '+V.uniYear,
+  ['No. Seri','Nama Alat','Ruangan','EM','Frekuensi'].concat(MS).concat(['Realisasi IPM','Realisasi K']),
+  rows.map(r=>[r.u.serial,r.u.nama,r.u.ruangan,r.u.em,r.u.freq]
+   .concat([1,2,3,4,5,6,7,8,9,10,11,12].map(m=>{
+     const codes=[];if(ipmMonths(r.u,V.uniYear).includes(m))codes.push('IPM'+(S.comp[ckey(r.u.id,m,'IPM',V.uniYear)]?' ✓':''));
+     if(+r.u.kal===m)codes.push('K'+(S.comp[ckey(r.u.id,m,'K',V.uniYear)]?' ✓':''));
+     return codes.join(' ');
+   })).concat([r.doneIpm+'/'+r.schedIpm,r.doneK+'/'+r.schedK])));
+ const skor=excelTable('Skor Keberhasilan Keandalan PM/CM — '+uniPeriodLabel(),
+  ['No','Kode / Nama Unit Alat','Kategori EM','Lokasi Ruangan','Merk / Tipe & No. Seri','Target PM','Realisasi PM','Capaian PM (%)','Jml Corrective / Rusak','Rasio PM vs CM (%)','Total Unplanned Downtime (Jam)','MTTR Aktual (Jam/Rusak)','Rusak Berulang (<=7 Hari)','Skor Keberhasilan Aktual (%)','Target Minimal Skor KPI (%)','Capaian Terhadap Target KPI (%)','Status'],
+  rows.map((r,i)=>[i+1,r.u.nama,r.u.em+' '+r.u.freq,r.u.ruangan,r.u.merk+' / '+r.u.serial,r.targetPm,r.realPm,kpiFmt(r.capaianPm,2),r.cm,r.rasio==null?'-':kpiFmt(r.rasio,2),kpiFmt(r.downtime,2),kpiFmt(r.mttr,2),r.repeat,r.skor==null?'Belum dinilai':kpiFmt(r.skor,2),kpiFmt(r.targetSkor,2),r.capaianTarget==null?'Belum dinilai':kpiFmt(r.capaianTarget,2),r.status])
+   .concat([['','TOTAL / RATA-RATA','','','',s.targetPm,s.realPm,'',s.cm,'',kpiFmt(s.downtime,2),kpiFmt(s.mttr,2),s.repeat,s.skor==null?'Belum dinilai':kpiFmt(s.skor,2),s.target==null?'-':kpiFmt(s.target,2),s.capaianTarget==null?'Belum dinilai':kpiFmt(s.capaianTarget,2),'']]));
+ const ids=new Set(rows.map(r=>r.u.id)),repeatIds=uniRepeatIds(uniAllLogs());
+ const logs=uniLogsPeriod().filter(l=>ids.has(l.unitId));
+ const logbook=excelTable('Logbook Harian PM & Corrective Maintenance — '+uniPeriodLabel(),
+  ['No','Tanggal Kejadian','Kode / Nama Unit Alat','Jenis Aktivitas','Keluhan / Gejala / Item PM','Tindakan Teknis Elektromedik','Jam Mulai','Jam Selesai','Durasi (Jam)','Pelaksana Perbaikan','Status Rusak Berulang (<=7 Hari?)','Nama Teknisi / Vendor'],
+  logs.map((l,i)=>[i+1,l.tanggal,l.unitNama||kpiDeviceName(l.unitId),l.aktivitas==='PM'?'Preventive Maintenance (PM)':'Corrective Maintenance (CM)',l.gejala||'',l.tindakan||'',l.jamMulai||'',l.berlangsung?'BERLANGSUNG':(l.jamSelesai||''),l.berlangsung?('ESTIMASI '+kpiFmt(kpiElapsedJam(l),2)):kpiFmt(l.durasiFinal,2),l.penanganan||'',repeatIds.has(l.id)?'Ya':'Tidak',l.teknisi||'']));
+ return jadwal+skor+logbook;
+}
+function uniDownloadExcel(){
+ const title='Modul Terpadu Jadwal EM Logbook PM CM KPI '+uniPeriodLabel();
+ const body='<p><img src="'+LOGO_URI+'" alt="Logo Mayapada Hospital Kuningan" width="96"></p><h1>'+esc(title)+'</h1>'
+ +'<p><b>Mayapada Hospital Kuningan</b> - FMS/Biomedis<br>Periode '+esc(uniPeriodLabel())+'<br>Dicetak: '+esc(stampId())+'</p>'
+ +uniExcelBody()+'<p>Skor = 50% capaian PM + 50% rasio PM/(PM+CM) - 5% x rusak berulang. MTTR = downtime/CM, hanya informasi.</p>';
+ download('Modul-Terpadu-EM-PM-CM-KPI-MHKN-'+V.uniYear+(V.uniMonth?'-'+MS[V.uniMonth-1]:'')+'.xls',
+  '<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Arial}table{border-collapse:collapse}th,td{border:1px solid #999;padding:4px 6px}</style></head><body>'+body+'</body></html>',
+  'application/vnd.ms-excel;charset=utf-8');
+ toast('Excel modul terpadu diunduh.');
+}
+function uniDownloadCsv(){
+ const rows=[['Nama Alat','No Seri','Ruangan','EM','Frekuensi','Target PM','Realisasi PM','Capaian PM (%)','CM','Rasio PM vs CM (%)','Downtime Jam','MTTR Jam','Berulang','Skor (%)','Target Minimal (%)','Capaian Target (%)','Status']];
+ uniRows().forEach(r=>rows.push([r.u.nama,r.u.serial,r.u.ruangan,r.u.em,r.u.freq,r.targetPm,r.realPm,kpiFmt(r.capaianPm,2),r.cm,r.rasio==null?'-':kpiFmt(r.rasio,2),kpiFmt(r.downtime,2),kpiFmt(r.mttr,2),r.repeat,r.skor==null?'Belum dinilai':kpiFmt(r.skor,2),kpiFmt(r.targetSkor,2),r.capaianTarget==null?'Belum dinilai':kpiFmt(r.capaianTarget,2),r.status]));
+ download('Skor-KPI-PM-CM-MHKN-'+V.uniYear+(V.uniMonth?'-'+MS[V.uniMonth-1]:'')+'.csv',csv(rows),'text/csv;charset=utf-8');
+}
+function uniDownloadLogCsv(){
+ const repeatIds=uniRepeatIds(uniAllLogs());
+ const rows=[['Tanggal','Nama Alat','Aktivitas','Keluhan/Item PM','Tindakan','Jam Mulai','Jam Selesai','Durasi Jam','Pelaksana','Berulang','Teknisi/Vendor']];
+ uniLogsPeriod().forEach(l=>rows.push([l.tanggal,l.unitNama||kpiDeviceName(l.unitId),l.aktivitas,l.gejala||'',l.tindakan||'',l.jamMulai||'',l.berlangsung?'BERLANGSUNG':(l.jamSelesai||''),l.berlangsung?kpiFmt(kpiElapsedJam(l),2):kpiFmt(l.durasiFinal,2),l.penanganan||'',repeatIds.has(l.id)?'Ya':'Tidak',l.teknisi||'']));
+ download('Logbook-PM-CM-MHKN-'+V.uniYear+(V.uniMonth?'-'+MS[V.uniMonth-1]:'')+'.csv',csv(rows),'text/csv;charset=utf-8');
+}
+function uniPrint(){
+ const w=window.open('','_blank');
+ if(!w){toast('Popup cetak diblokir browser. Izinkan popup atau unduh Excel.',7000);return}
+ const title='Modul Terpadu Jadwal EM, Logbook PM/CM & Skor KPI — '+uniPeriodLabel();
+ w.document.write('<!DOCTYPE html><html lang="id"><head><meta charset="utf-8"><title>'+esc(title)+'</title>'
+ +'<style>@page{size:A4 landscape;margin:10mm}body{font-family:Arial,sans-serif;color:#111}h1{font-size:18px}h2{font-size:14px;margin-top:18px}table{border-collapse:collapse;width:100%;font-size:9px}th,td{border:1px solid #999;padding:3px 4px;vertical-align:top}th{background:#e7f1eb}</style></head><body>'
+ +'<img src="'+LOGO_URI+'" width="96" alt="Logo Mayapada"><h1>'+esc(title)+'</h1><p><b>Mayapada Hospital Kuningan</b> — FMS/Biomedis · Dicetak '+esc(stampId())+'</p>'
+ +uniExcelBody()+'<p>Skor = 50% capaian PM + 50% rasio PM/(PM+CM) − 5%×rusak berulang. MTTR hanya informasi.</p>'
+ +'<script>window.onload=function(){window.print()}<\/script></body></html>');
+ w.document.close();
+}
 
 // ---------- state <-> record server ----------
 function syStripPhoto(ph, pending){
