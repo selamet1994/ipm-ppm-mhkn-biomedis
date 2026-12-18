@@ -2708,6 +2708,7 @@ function delTpl(idx){askConfirm('Hapus item template ini?','Ya, hapus item',()=>
 const IMP_COLS=['ID Internal (jangan diubah)','Kode/Serial*','Nama Alat*','Merk/Tipe','Ruangan*','Kategori Fungsi','Nilai F (1-10)*','Kategori Risiko','Nilai R (1-5)*','Kategori Pemeliharaan','Nilai M (1-5)*','Insiden Awal (-2 s.d. 2)','EM (cek otomatis)','Bulan Mulai IPM (1-12)*','Bulan Kalibrasi (1-12/kosong)','Catatan'];
 let IMP={rows:[],fileName:'',mode:'new',report:null};
 function impEsc(x){return esc(x==null?'':x)}
+function impNormSerial(x){return String(x==null?'':x).trim().toUpperCase().replace(/\s+/g,'')}
 function impNormHeader(x){return String(x||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
 const IMP_ALIAS={
  id:['idinternaljangandiubah','idinternal','id'],
@@ -2831,8 +2832,8 @@ function impValidateRows(rawRows){
  if(missing.length)throw new Error('Kolom wajib tidak ditemukan: '+missing.join(', ')+'. Gunakan template resmi.');
  const get=(r,k)=>idx[k]>=0?String(r[idx[k]]==null?'':r[idx[k]]).trim():'';
  const existing=units();const byId={},bySerial={};
- existing.forEach(u=>{byId[u.id]=u;const n=normCode(u.serial);if(n&&n!=='-')bySerial[n]=u});
- const deletedSerial={};Object.values(S.deletedUnits||{}).forEach(u=>{const n=normCode(u&&u.serial);if(n&&n!=='-')deletedSerial[n]=u});
+ existing.forEach(u=>{byId[u.id]=u;const n=impNormSerial(u.serial);if(n&&n!=='-'){(bySerial[n]=bySerial[n]||[]).push(u)}});
+ const deletedSerial={};Object.values(S.deletedUnits||{}).forEach(u=>{const n=impNormSerial(u&&u.serial);if(n&&n!=='-')deletedSerial[n]=u});
  const knownRooms=new Set(rooms().map(x=>normCode(x)));
  const seenSerial={},seenId={};const out=[];
  rawRows.slice(1).forEach((r,i)=>{
@@ -2858,22 +2859,27 @@ function impValidateRows(rawRows){
   if(Number.isInteger(R)&&R>=1&&R<=5){if(katR&&katR!==KATR[R-1])warnings.push('Kategori Risiko disesuaikan dengan Nilai R');katR=KATR[R-1]}
   if(Number.isInteger(M)&&M>=1&&M<=5){if(katM&&katM!==KATM[M-1])warnings.push('Kategori Pemeliharaan disesuaikan dengan Nilai M');katM=KATM[M-1]}
   if(ruangan&&!knownRooms.has(normCode(ruangan)))warnings.push('Ruangan baru: '+ruangan);
-  const ns=normCode(serial);
-  if(ns&&seenSerial[ns])errors.push('Serial duplikat di file, sama dengan baris '+seenSerial[ns]);
-  if(ns)seenSerial[ns]=line;
+  const ns=impNormSerial(serial);
+  if(ns&&seenSerial[ns]){errors.push('SN dobel di file: serial sama dengan baris '+seenSerial[ns].line+' (nama alat sama boleh, SN tidak boleh dobel)');
+   if(!seenSerial[ns].errors.some(x=>x.indexOf('SN dobel di file')===0))seenSerial[ns].errors.push('SN dobel di file: serial sama dengan baris '+line+' (nama alat sama boleh, SN tidak boleh dobel)');}
   if(id&&seenId[id])errors.push('ID Internal duplikat di file, sama dengan baris '+seenId[id]);
   if(id)seenId[id]=line;
   let match=null,matchBy='';
-  if(id&&byId[id]){match=byId[id];matchBy='ID Internal'}
-  else if(ns&&bySerial[ns]){match=bySerial[ns];matchBy='Kode/Serial'}
-  if(id&&match&&match.id!==id)errors.push('ID Internal tidak cocok dengan alat berserial sama');
-  if(match&&ns&&normCode(match.serial)!==ns)errors.push('Serial berbeda dari alat dengan ID Internal tersebut');
+  const serialMatches=ns?(bySerial[ns]||[]):[];
+  if(id&&byId[id]){match=byId[id];matchBy='ID Internal + SN'}
+  else if(serialMatches.length===1){match=serialMatches[0];matchBy='Kode/Serial'}
+  if(serialMatches.length>1)errors.push('SN dobel di database: serial ini sudah dipakai '+serialMatches.length+' alat ('+serialMatches.map(u=>u.nama+' · '+u.ruangan).join('; ')+'); baris ditolak, perbaiki SN dulu');
+  else if(serialMatches.length===1&&serialMatches[0].id!==id)errors.push('SN dobel: serial sudah ada di database ('+serialMatches[0].nama+' · '+serialMatches[0].ruangan+'); baris ditolak/dilewati. Update hanya boleh bila ID Internal dan SN sama-sama cocok dengan alat itu');
+  if(match&&ns&&impNormSerial(match.serial)!==ns)errors.push('SN berbeda dari alat dengan ID Internal tersebut; baris ditolak agar tidak membuat SN dobel');
   if(!match&&ns&&deletedSerial[ns])errors.push('Serial pernah dihapus ('+(deletedSerial[ns].nama||'')+'); pulihkan manual dulu, import tidak memulihkan/menghapus otomatis');
   const d=Number.isFinite(em)?derive(em):{freq:'-',interval:0};
   const unit={serial:serial,nama:nama,merk:merk,ruangan:ruangan,katF:katF,F:F,katR:katR,R:R,katM:katM,M:M,insiden:insiden,em:em,freq:d.freq,interval:d.interval,start:start,kal:kal,catatan:get(r,'catatan')};
-  out.push({line:line,id:id,unit:unit,match:match,matchBy:matchBy,errors:errors,warnings:warnings,
-   status:errors.length?'gagal':(match?'sudah ada':'baru')});
+  const row={line:line,id:id,unit:unit,match:match,matchBy:matchBy,errors:errors,warnings:warnings,
+   status:errors.length?'gagal':(match?'sudah ada':'baru')};
+  if(ns&&!seenSerial[ns])seenSerial[ns]=row;
+  out.push(row);
  });
+ out.forEach(r=>{if(r.errors.length)r.status='gagal'});
  return out;}
 async function impHandleFile(inp){
  const file=inp&&inp.files&&inp.files[0];if(!file)return;
@@ -2915,9 +2921,17 @@ function impApply(){
  askConfirm('Simpan import? Sistem akan '+actionText+'. '+s.gagal+' baris gagal dilewati. Alat lama yang tidak ada di file TIDAK dihapus. Backup JSON diunduh otomatis sebelum simpan.','Ya, backup lalu simpan',()=>{
   download('backup-sebelum-import-alat-'+today()+'.json',JSON.stringify({app:'ipm-ppm-mhkn',version:APP_VERSION,exportedAt:new Date().toISOString(),reason:'backup sebelum import daftar alat',state:S},null,1),'application/json');
   markExport();
-  const report=[];let added=0,updated=0,skipped=0,failed=0;
+  const report=[];let added=0,updated=0,skipped=0,failed=0;const seenApplySerial={};
   IMP.rows.forEach((r,i)=>{
-   if(r.errors.length){failed++;report.push({line:r.line,serial:r.unit.serial,nama:r.unit.nama,result:'gagal',note:r.errors.join('; ')});return}
+   const ns=impNormSerial(r.unit.serial);
+   const serialNow=ns?units().filter(u=>impNormSerial(u.serial)===ns):[];
+   const snErrors=[];
+   if(ns&&seenApplySerial[ns])snErrors.push('SN dobel di file: serial sama dengan baris '+seenApplySerial[ns]+' (nama alat sama boleh, SN tidak boleh dobel)');
+   if(ns&&!seenApplySerial[ns])seenApplySerial[ns]=r.line;
+   if(serialNow.length>1)snErrors.push('SN dobel di database: serial ini sudah dipakai '+serialNow.length+' alat; baris ditolak');
+   else if(serialNow.length===1&&(!r.match||serialNow[0].id!==r.match.id||r.id!==r.match.id))snErrors.push('SN dobel: serial sudah ada di database ('+serialNow[0].nama+' · '+serialNow[0].ruangan+'); baris ditolak/dilewati, mode update tidak membuat SN dobel');
+   const allErrors=r.errors.concat(snErrors.filter(x=>!r.errors.includes(x)));
+   if(allErrors.length){failed++;report.push({line:r.line,serial:r.unit.serial,nama:r.unit.nama,result:'gagal',note:allErrors.join('; ')});return}
    if(r.match&&IMP.mode==='new'){skipped++;report.push({line:r.line,serial:r.unit.serial,nama:r.unit.nama,result:'dilewati',note:'Sudah ada, mode tambah baru saja'});return}
    if(r.match){
      const ai=S.added.findIndex(x=>x.id===r.match.id);
@@ -2947,7 +2961,7 @@ function impDownloadReport(){if(!IMP.report)return;const rows=[['Baris','Serial'
 function openImportExport(){if(!window.__syReady||!SY.user||SY.user.role!=='admin'){toast('Menu Import / Export Alat khusus admin.');return}go('data');setTimeout(()=>{const el=document.getElementById('importExportSection');if(el)el.scrollIntoView({behavior:'smooth',block:'start'})},80)}
 function importExportHtml(){
  return '<div class="sec" id="importExportSection" style="scroll-margin-top:90px">Import / Export Daftar Alat Medis</div>'
- +'<p class="muted">Khusus admin. Gunakan template resmi agar kolom sesuai inventaris. Export berisi '+units().length+' alat saat ini. Import selalu preview dan validasi dulu; tidak menghapus data lama.</p>'
+ +'<p class="muted">Khusus admin. Gunakan template resmi agar kolom sesuai inventaris. Export berisi '+units().length+' alat saat ini. Import selalu preview dan validasi dulu; tidak menghapus data lama. <b>Nama alat sama boleh, tetapi SN/serial number tidak boleh dobel</b> — SN yang sama di file atau sudah ada di database ditolak/dilewati dan ditampilkan di laporan.</p>'
  +'<div class="row"><button class="ghost" onclick="impTemplateXlsx()">Download template Excel</button>'
  +'<button class="ghost" onclick="impTemplateCsv()">Download template CSV</button>'
  +'<button class="primary" onclick="impExportXlsx()">Export daftar alat Excel</button>'
